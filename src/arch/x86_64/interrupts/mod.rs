@@ -39,6 +39,7 @@ lazy_static! {
     static ref IDT: InterruptDescriptorTable = {
         let mut idt = InterruptDescriptorTable::new();
         idt.breakpoint.set_handler_fn(exceptions::breakpoint);
+        idt.page_fault.set_handler_fn(exceptions::page_fault);
         unsafe {
             idt.double_fault
                 .set_handler_fn(exceptions::double_fault)

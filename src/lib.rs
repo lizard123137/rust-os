@@ -5,11 +5,17 @@
 #![test_runner(crate::testing::runner)]
 #![reexport_test_harness_main = "test_main"]
 
+extern crate alloc;
+
 pub mod arch;
 pub mod drivers;
+pub mod memory;
 pub mod testing;
 
 pub use arch::hlt_loop;
+
+#[cfg(test)]
+use bootloader::{BootInfo, entry_point};
 
 pub fn init() {
     arch::init();
@@ -17,8 +23,7 @@ pub fn init() {
 }
 
 #[cfg(test)]
-#[unsafe(no_mangle)]
-pub extern "C" fn _start() -> ! {
+fn test_kernel_main(_boot_info: &'static BootInfo) -> ! {
     init();
     test_main();
     hlt_loop();
