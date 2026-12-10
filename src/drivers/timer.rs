@@ -1,5 +1,4 @@
 use crate::arch::interrupts;
-use crate::print;
 
 const IRQ_TIMER: u8 = 0;
 

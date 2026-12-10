@@ -1,5 +1,6 @@
 build/
 
-# Added by cargo
+disk.img
 
+# Added by cargo
 /target

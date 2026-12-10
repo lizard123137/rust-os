@@ -5,20 +5,37 @@
 #![test_runner(crate::testing::runner)]
 #![reexport_test_harness_main = "test_main"]
 
+use crate::memory::{allocator, BootInfoFrameAllocator};
+
+use bootloader::BootInfo;
+use x86_64::VirtAddr;
+
 extern crate alloc;
 
 pub mod arch;
 pub mod drivers;
+// pub mod hal;
 pub mod memory;
 pub mod testing;
+// pub mod tools;
+pub mod proc;
 
 pub use arch::hlt_loop;
 
 #[cfg(test)]
 use bootloader::{BootInfo, entry_point};
 
-pub fn init() {
+pub fn init(boot_info: &'static BootInfo) {
     arch::init();
+    
+    let phys_mem_offset = VirtAddr::new(boot_info.physical_memory_offset);
+    let mut mapper = unsafe { memory::init(phys_mem_offset) };
+    let mut frame_allocator = unsafe {
+        BootInfoFrameAllocator::init(&boot_info.memory_map)
+    };
+    allocator::init_heap(&mut mapper, &mut frame_allocator)
+        .expect("heap initialization failed");
+
     drivers::init();
 }
 

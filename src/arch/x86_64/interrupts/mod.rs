@@ -33,7 +33,9 @@ macro_rules! irq_handler {
 
 irq_handler!(irq0, 0);
 irq_handler!(irq1, 1);
-// Add irq2..irq15 when needed
+// ...
+irq_handler!(irq14, 14);
+irq_handler!(irq15, 15);
 
 lazy_static! {
     static ref IDT: InterruptDescriptorTable = {
@@ -47,6 +49,9 @@ lazy_static! {
         }
         idt[pic::PIC_1_OFFSET + 0].set_handler_fn(irq0);
         idt[pic::PIC_1_OFFSET + 1].set_handler_fn(irq1);
+        // ...
+        idt[pic::PIC_1_OFFSET + 14].set_handler_fn(irq14);
+        idt[pic::PIC_1_OFFSET + 15].set_handler_fn(irq15);
         idt
     };
 }
