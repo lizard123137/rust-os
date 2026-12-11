@@ -44,7 +44,7 @@ pub fn identify(target: ata::Head) -> AtaIdentifyData {
     let mut port_data = PortReadOnly::<u16>::new(IoReadRegisters::Data as u16);
     let mut port_alt = PortReadOnly::<u8>::new(ControlRegisters::Alt as u16);
 
-    // Select slave drive
+    // Select drive
     unsafe { port_head.write(target as u8) };
 
     // Zero out Sector Count and LBA
@@ -67,4 +67,49 @@ pub fn identify(target: ata::Head) -> AtaIdentifyData {
     }
 
     unsafe { core::mem::transmute(buf) }
+}
+
+pub fn read_lba28_sector(target: ata::Head, lba: u32, buf: &mut [u8; 512]) {
+    assert!(lba <= 0x0FFF_FFFF, "LBA exceeds 28-bit limit");
+
+    let mut port_sector_count = PortWriteOnly::new(IoWriteRegisters::SectorCount as u16);
+    let mut port_lba_low = PortWriteOnly::new(IoWriteRegisters::LbaLow as u16);
+    let mut port_lba_mid = PortWriteOnly::new(IoWriteRegisters::LbaMid as u16);
+    let mut port_lba_high = PortWriteOnly::new(IoWriteRegisters::LbaHigh as u16);
+    let mut port_head = PortWriteOnly::new(IoWriteRegisters::Head as u16);
+    let mut port_command = PortWriteOnly::new(IoWriteRegisters::Command as u16);
+
+    let mut port_data = PortReadOnly::<u16>::new(IoReadRegisters::Data as u16);
+    let mut port_alt = PortReadOnly::<u8>::new(ControlRegisters::Alt as u16);
+
+    ata::wait_busy();
+
+    // Select drive
+    unsafe { port_head.write(target as u8) };
+
+    for _ in 0..4 {
+        unsafe { port_alt.read() };
+    }
+
+    // Send LBA
+    unsafe {
+        port_sector_count.write(1 as u8);
+        port_lba_low.write((lba & 0xFF) as u8);
+        port_lba_mid.write(((lba >> 8) & 0xFF) as u8);
+        port_lba_high.write(((lba >> 16) & 0xFF) as u8);
+    }
+
+    // Send READ SECTORS command
+    unsafe { port_command.write(0x20 as u8) };
+
+    for _ in 0..4 {
+        unsafe { port_alt.read() };
+    }
+
+    ata::wait_drq();
+
+    for chunk in buf.chunks_exact_mut(2) {
+        let word = unsafe { port_data.read() };
+        chunk.copy_from_slice(&word.to_le_bytes());
+    }
 }

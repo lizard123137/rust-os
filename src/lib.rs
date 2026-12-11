@@ -14,6 +14,7 @@ extern crate alloc;
 
 pub mod arch;
 pub mod drivers;
+pub mod fs;
 // pub mod hal;
 pub mod memory;
 pub mod testing;
@@ -37,6 +38,7 @@ pub fn init(boot_info: &'static BootInfo) {
         .expect("heap initialization failed");
 
     drivers::init();
+    fs::init();
 }
 
 #[cfg(test)]
