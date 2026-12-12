@@ -14,7 +14,7 @@ pub struct DirectoryEntry {
     last_write_time: u16,
     last_write_date: u16,
     pub first_cluster_low: u16,
-    file_size: u32,
+    pub file_size: u32,
 }
 
 impl fmt::Debug for DirectoryEntry {

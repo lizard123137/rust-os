@@ -10,8 +10,6 @@ pub enum ExitCode {
 }
 
 pub fn exit(exit_code: ExitCode) {
-    use x86_64::instructions::port::Port;
-
     unsafe {
         let mut port = Port::new(PORT_QEMU_EXIT);
         port.write(exit_code as u32);

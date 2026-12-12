@@ -1,8 +1,6 @@
 use crate::{
     drivers::ata::registers::{
-        ControlRegisters,
         IoReadRegisters,
-        IoWriteRegisters,
         StatusBits,
     },
     print,
@@ -10,8 +8,6 @@ use crate::{
 };
 
 use core::sync::atomic::AtomicU8;
-use lazy_static::lazy_static;
-use spin::Mutex;
 use x86_64::instructions::{
     interrupts::without_interrupts,
     port::{Port, PortReadOnly, PortWriteOnly}

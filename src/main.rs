@@ -7,10 +7,8 @@
 
 extern crate alloc;
 
-use alloc::boxed::Box;
 use bootloader::{BootInfo, entry_point};
 use core::panic::PanicInfo;
-use x86_64::VirtAddr;
 use os::{println, proc};
 
 entry_point!(kernel_main);

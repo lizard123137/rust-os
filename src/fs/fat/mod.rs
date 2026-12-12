@@ -59,8 +59,42 @@ impl FatFs {
         }
     }
 
-    pub fn find_entry(&self, path: &str) -> Option<DirectoryEntry> {
+    pub fn read_file(&self, entry: &DirectoryEntry, buf: &mut [u8]) -> usize {
+        // TODO add buffer size check
+
+        let mut current_cluster = ((entry.first_cluster_high as u32) << 16)
+            | (entry.first_cluster_low as u32);
+
+        let mut bytes_read = 0 as usize;
         let mut sector = [0u8; 512];
+
+        // TODO add LBA bounds check
+        while bytes_read < entry.file_size as usize {
+            let base_lba = self.first_data_sector + ((current_cluster - 2) * self.sectors_per_cluster);
+
+            for s in 0..self.sectors_per_cluster {
+                if bytes_read >= entry.file_size as usize {
+                    break;
+                }
+
+                ata::commands::read_lba28_sector(ata::Head::Slave, base_lba + s, &mut sector);
+
+                let remaining = entry.file_size as usize - bytes_read;
+                let to_copy = remaining.min(512) as usize;
+
+                buf[bytes_read..bytes_read + to_copy].copy_from_slice(&sector[..to_copy]);
+                bytes_read += to_copy;
+            }
+
+            if bytes_read < entry.file_size as usize {
+                current_cluster = self.next_cluster(current_cluster);
+            }
+        }
+
+        bytes_read
+    }
+
+    pub fn find_entry(&self, path: &str) -> Option<DirectoryEntry> {
         let mut current_cluster = self.root_cluster;
         let root_lba = self.first_data_sector + ((self.root_cluster - 2) * self.sectors_per_cluster);
 
@@ -118,5 +152,20 @@ impl FatFs {
         }
 
         None
+    }
+
+    fn next_cluster(&self, cluster: u32) -> u32 {
+        let fat_offset = cluster * 4;
+        let fat_sector = self.fat_start_lba + (fat_offset / self.bytes_per_sector);
+        let entry_offset = (fat_offset % self.bytes_per_sector) as usize;
+
+        let mut sector = [0u8; 512];
+        ata::commands::read_lba28_sector(ata::Head::Slave, fat_sector, &mut sector);
+
+        let raw = u32::from_le_bytes(
+            sector[entry_offset..entry_offset + 4].try_into().unwrap()
+        );
+
+        raw & 0x0FFF_FFFF
     }
 }
