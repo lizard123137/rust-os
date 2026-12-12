@@ -1,5 +1,11 @@
-pub mod fat32;
+use crate::println;
+
+pub mod fat;
 
 pub fn init() {
-    fat32::init();
+    fat::init();
+    let fs = fat::FatFs::new();
+    
+    let entry = fs.find_entry("/data/data.txt");
+    println!("{:?}", entry);
 }
