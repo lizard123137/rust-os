@@ -1,4 +1,5 @@
 pub mod ata;
+pub mod framebuffers;
 pub mod keyboard;
 pub mod serial;
 pub mod timer;
