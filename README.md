@@ -13,7 +13,7 @@ Implemented Features:
 ### Running the OS
 To run the operating system in `QEMU` simply run:
 ``` shell
-cargo run
+cargo run bios
 ```
 
 ### Creating the disk

@@ -26,7 +26,7 @@ pub use arch::hlt_loop;
 #[cfg(test)]
 use bootloader::{BootInfo, entry_point};
 
-pub fn init(boot_info: &'static BootInfo) {
+pub fn init(boot_info: &'static mut BootInfo) {
     arch::init();
     
     let phys_mem_offset = VirtAddr::new(
@@ -41,6 +41,11 @@ pub fn init(boot_info: &'static BootInfo) {
     };
     allocator::init_heap(&mut mapper, &mut frame_allocator)
         .expect("heap initialization failed");
+
+    // TODO refactor this out once done with framebuffer writer development
+    if let Some(framebuffer) = boot_info.framebuffer.as_mut() {
+        drivers::framebuffers::init(framebuffer);
+    }
 
     drivers::init();
     fs::init();
