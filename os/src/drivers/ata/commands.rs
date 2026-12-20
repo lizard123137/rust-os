@@ -4,10 +4,15 @@ use crate::drivers::{
         IoReadRegisters,
         IoWriteRegisters,
         ControlRegisters,
+        StatusBits, //
     }
 };
 
-use x86_64::instructions::port::{Port, PortReadOnly, PortWriteOnly};
+use x86_64::instructions::port::{
+    Port,
+    PortReadOnly,
+    PortWriteOnly, //
+};
 
 #[repr(C, packed)]
 #[derive(Clone, Copy)]
@@ -44,8 +49,20 @@ pub fn identify(target: ata::Head) -> AtaIdentifyData {
     let mut port_data = PortReadOnly::<u16>::new(IoReadRegisters::Data as u16);
     let mut port_alt = PortReadOnly::<u8>::new(ControlRegisters::Alt as u16);
 
+    ata::wait_busy();
+
     // Select drive
     unsafe { port_head.write(target as u8) };
+
+    // 400ns delay after drive selection
+    for _ in 0..4 {
+        unsafe { port_alt.read() };
+    }
+
+    // No drive responds on the selected head when the status reads 0
+    if unsafe { port_alt.read() } == 0x00 {
+        panic!("No drive present on {:?}", target);
+    }
 
     // Zero out Sector Count and LBA
     unsafe {
@@ -54,11 +71,20 @@ pub fn identify(target: ata::Head) -> AtaIdentifyData {
         port_lba_mid.write(0x00 as u8);
         port_lba_high.write(0x00 as u8);
     }
-        
+
     // Send IDENTIFY command
     unsafe { port_command.write(0xEC as u8) };
-    
-    ata::wait_busy();
+
+    // 400ns delay before polling status
+    for _ in 0..4 {
+        unsafe { port_alt.read() };
+    }
+
+    let status = ata::wait_drq();
+
+    if (status & (1 << StatusBits::Err as u8)) != 0 {
+        panic!("Drive {:?} failed IDENTIFY, status: {:#010b}", target, status);
+    }
 
     // Read output identifier data
     let mut buf = [0u16; 256];

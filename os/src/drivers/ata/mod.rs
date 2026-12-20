@@ -40,16 +40,19 @@ fn wait_busy() {
     }
 }
 
-fn wait_drq() {
+fn wait_drq() -> u8 {
     let mut status_port = PortReadOnly::<u8>::new(IoReadRegisters::Status as u16);
 
     loop {
         let status = unsafe { status_port.read() };
 
-        if (status & (1 << StatusBits::Bsy as u8)) == 0 && (status & (1 << StatusBits::Drq as u8)) != 0 {
-            break;
+        if (status & (1 << StatusBits::Bsy as u8)) == 0
+            && ((status & (1 << StatusBits::Drq as u8)) != 0
+                || (status & (1 << StatusBits::Err as u8)) != 0)
+        {
+            break status;
         }
-        
+
         // Halt until next timer interrupt or other event
         x86_64::instructions::hlt();
     }

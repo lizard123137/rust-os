@@ -33,6 +33,9 @@ fn main() {
     // enable the guest to exit qemu
     cmd.arg("-device")
         .arg("isa-debug-exit,iobase=0xf4,iosize=0x04");
+    // attach the data disk as primary slave (the kernel identifies Head::Slave)
+    cmd.arg("-drive")
+        .arg("file=disk.img,format=raw,index=1,media=disk");
 
     if uefi {
         let prebuilt =

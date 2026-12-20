@@ -23,9 +23,9 @@ pub static BOOTLOADER_CONFIG: BootloaderConfig = {
 entry_point!(kernel_main, config = &BOOTLOADER_CONFIG);
 
 fn kernel_main(boot_info: &'static mut BootInfo) -> ! {
-    println!("Hello World{}", "!");
-
     os::init(boot_info);
+
+    println!("Hello World{}", "!");
     
     #[cfg(test)]
     test_main();
