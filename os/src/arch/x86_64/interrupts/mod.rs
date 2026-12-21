@@ -1,3 +1,4 @@
+pub mod apic;
 mod exceptions;
 pub mod pic;
 

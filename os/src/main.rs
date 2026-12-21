@@ -25,6 +25,8 @@ entry_point!(kernel_main, config = &BOOTLOADER_CONFIG);
 fn kernel_main(boot_info: &'static mut BootInfo) -> ! {
     os::init(boot_info);
 
+    println!("Lapic support: {}", os::arch::interrupts::apic::lapic::is_supported());
+
     println!("Hello World{}", "!");
     
     #[cfg(test)]
