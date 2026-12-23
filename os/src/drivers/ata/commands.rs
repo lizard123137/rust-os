@@ -9,7 +9,6 @@ use crate::drivers::{
 };
 
 use x86_64::instructions::port::{
-    Port,
     PortReadOnly,
     PortWriteOnly, //
 };

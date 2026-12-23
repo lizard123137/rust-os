@@ -29,6 +29,7 @@ impl fmt::Debug for DirectoryEntry {
 }
 
 // TODO implement LFN
+#[allow(dead_code)]
 #[repr(u8)]
 #[derive(Clone, Copy)]
 pub enum FileAttributeFlags {

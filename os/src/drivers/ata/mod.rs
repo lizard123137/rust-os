@@ -7,11 +7,7 @@ use crate::{
     println,
 };
 
-use core::sync::atomic::AtomicU8;
-use x86_64::instructions::{
-    interrupts::without_interrupts,
-    port::{Port, PortReadOnly, PortWriteOnly}
-};
+use x86_64::instructions::port::PortReadOnly;
 
 pub mod commands;
 mod errors;

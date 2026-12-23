@@ -4,7 +4,6 @@ use spin::Mutex;
 use x86_64::instructions::interrupts;
 
 use bootloader_api::{
-    BootInfo,
     info::{
         FrameBuffer,
         FrameBufferInfo, //

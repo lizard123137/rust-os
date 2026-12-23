@@ -1,6 +1,5 @@
 use crate::{
     drivers::ata,
-    print,
     println, //
 };
 

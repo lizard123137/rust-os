@@ -1,6 +1,7 @@
 const BASE_IO: u16 = 0x1F0;
 const BASE_CONTROL: u16 = 0x3F6;
 
+#[allow(dead_code)]
 #[derive(Debug, Clone, Copy)]
 #[repr(u16)]
 pub enum IoReadRegisters {
@@ -14,6 +15,7 @@ pub enum IoReadRegisters {
     Status,
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Clone, Copy)]
 #[repr(u16)]
 pub enum IoWriteRegisters {
@@ -27,6 +29,7 @@ pub enum IoWriteRegisters {
     Command,
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Clone, Copy)]
 #[repr(u16)]
 pub enum ControlRegisters {
@@ -34,6 +37,7 @@ pub enum ControlRegisters {
     Address,
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Clone, Copy)]
 #[repr(u8)]
 pub enum StatusBits {
