@@ -27,7 +27,7 @@ pub use arch::hlt_loop;
 use bootloader::{BootInfo, entry_point};
 
 pub fn init(boot_info: &'static mut BootInfo) {
-    arch::init();
+    arch::init_early();
     
     let phys_mem_offset = VirtAddr::new(
         boot_info
@@ -41,11 +41,17 @@ pub fn init(boot_info: &'static mut BootInfo) {
     };
     allocator::init_heap(&mut mapper, &mut frame_allocator)
         .expect("heap initialization failed");
+    
+    let rsdp_addr = boot_info.rsdp_addr
+        .into_option()
+        .expect("Bootloader was not able to locate RSDP");
 
     // TODO refactor this out once done with framebuffer writer development
     if let Some(framebuffer) = boot_info.framebuffer.as_mut() {
         drivers::framebuffers::init(framebuffer);
     }
+    
+    arch::init_late(phys_mem_offset, rsdp_addr);
 
     drivers::init();
     fs::init();

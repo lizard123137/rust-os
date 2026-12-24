@@ -1,3 +1,4 @@
+pub mod acpi;
 pub mod apic;
 mod exceptions;
 pub mod pic;
@@ -5,7 +6,10 @@ pub mod pic;
 use crate::arch::gdt;
 use lazy_static::lazy_static;
 use spin;
-use x86_64::structures::idt::{InterruptDescriptorTable, InterruptStackFrame};
+use x86_64::{
+    structures::idt::{InterruptDescriptorTable, InterruptStackFrame},
+    VirtAddr, //
+};
 
 pub type IrqHandler = fn();
 
@@ -57,7 +61,13 @@ lazy_static! {
     };
 }
 
-pub fn init() {
+pub fn init_early() {
     IDT.load();
+
+    // TODO remove once APIC is implemented
     pic::init();
+}
+
+pub fn init_late(phys_mem_offset: VirtAddr, rsdp_addr: u64) {
+    apic::init(phys_mem_offset, rsdp_addr);
 }
