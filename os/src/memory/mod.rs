@@ -1,18 +1,19 @@
 pub mod allocator;
 
-use bootloader_api::info::{MemoryRegions, MemoryRegionKind};
+use bootloader_api::info::{
+    MemoryRegions,
+    MemoryRegionKind, //
+};
 use x86_64::{
     structures::paging::{
         FrameAllocator,
         OffsetPageTable,
-        Mapper,
-        Page,
         PageTable,
         PhysFrame,
-        Size4KiB,
+        Size4KiB, //
     },
     PhysAddr,
-    VirtAddr,
+    VirtAddr, //
 };
 
 pub unsafe fn init(physical_memory_offset: VirtAddr) -> OffsetPageTable<'static> {
