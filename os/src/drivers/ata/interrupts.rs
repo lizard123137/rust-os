@@ -1,11 +1,11 @@
 use crate::arch::interrupts;
 
-const IRQ_ATA_PRIMARY: u8 = 14;
-const IRQ_ATA_SECONDARY: u8 = 15;
+const VECTOR_ATA_PRIMARY: u8 = 46;
+const VECTOR_ATA_SECONDARY: u8 = 47;
 
 pub fn init() {
-    interrupts::register_irq(IRQ_ATA_PRIMARY, on_primary_interrupt);
-    interrupts::register_irq(IRQ_ATA_SECONDARY, on_secondary_interrupt);
+    interrupts::register_interrupt(VECTOR_ATA_PRIMARY, on_primary_interrupt);
+    interrupts::register_interrupt(VECTOR_ATA_SECONDARY, on_secondary_interrupt);
 }
 
 fn on_primary_interrupt() {

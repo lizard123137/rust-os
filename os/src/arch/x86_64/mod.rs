@@ -7,7 +7,6 @@ use x86_64::VirtAddr;
 pub fn init_early() {
     gdt::init();
     interrupts::init_early();
-    x86_64::instructions::interrupts::enable();
 }
 
 pub fn init_late(phys_mem_offset: VirtAddr, rsdp_addr: u64) {

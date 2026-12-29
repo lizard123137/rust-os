@@ -1,9 +1,9 @@
 use crate::arch::interrupts;
 
-const IRQ_TIMER: u8 = 0;
+const VECTOR_TIMER: u8 = 48;
 
 pub fn init() {
-    interrupts::register_irq(IRQ_TIMER, on_interrupt);
+    interrupts::register_interrupt(VECTOR_TIMER, on_interrupt);
 }
 
 fn on_interrupt() {

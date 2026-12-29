@@ -1,4 +1,3 @@
-use x86_64::VirtAddr;
 use core::{
     arch::global_asm,
     sync::atomic::{
@@ -11,7 +10,7 @@ global_asm!(include_str!("lapic.s"));
 
 unsafe extern "C" {
     fn lapic_check_support() -> u32;
-    fn lapic_get_base() -> usize;
+    pub fn lapic_get_base() -> usize;
     fn lapic_set_base(base: usize);
 }
 
@@ -81,7 +80,10 @@ fn is_supported() -> bool {
 
 static LAPIC_VIRT_BASE: AtomicU64 = AtomicU64::new(0);
 
-pub fn lapic_enable(phys_mem_offset: VirtAddr) -> Result<(), &'static str> {
+/// Virtual address where the LAPIC MMIO page is mapped (see lib.rs).
+pub const LAPIC_VIRT_ADDR: u64 = 0xFFFF_8000_0000_0000;
+
+pub fn lapic_enable() -> Result<(), &'static str> {
     if !is_supported() {
         return Err("Local APIC not supported");
     }
@@ -91,17 +93,11 @@ pub fn lapic_enable(phys_mem_offset: VirtAddr) -> Result<(), &'static str> {
         lapic_set_base(phys_base);
     }
 
-    let virt_base = phys_mem_offset.as_u64() + phys_base as u64;
-    LAPIC_VIRT_BASE.store(virt_base, Ordering::Release);
+    LAPIC_VIRT_BASE.store(LAPIC_VIRT_ADDR, Ordering::Release);
 
     // Enable interrupts
     let siv = lapic_read_reg(Registers::SpuriousInterruptVector) | (1 << 8);
     lapic_write_reg(Registers::SpuriousInterruptVector, siv);
-
-    // TODO remove once I/O APIC is implemented
-    // Route PIC interrupts using LVT LINT0
-    let lint0 = lapic_read_reg(Registers::LvtLint0) & !(1 << 16) | 0x700;
-    lapic_write_reg(Registers::LvtLint0, lint0);
 
     Ok(())
 }
@@ -125,5 +121,5 @@ pub fn lapic_read_reg(reg: Registers) -> u32 {
     
     let virt_reg = virt_base + reg as u64;
     let reg_ptr = virt_reg as *mut u32;
-    unsafe { core::ptr::read_unaligned(reg_ptr) }
+    unsafe { core::ptr::read_volatile(reg_ptr) }
 }

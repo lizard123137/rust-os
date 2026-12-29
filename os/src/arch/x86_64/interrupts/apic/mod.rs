@@ -1,4 +1,4 @@
-mod lapic;
+pub mod lapic;
 
 use x86_64::VirtAddr;
 
@@ -18,7 +18,7 @@ pub fn init(phys_mem_offset: VirtAddr, rsdp_addr: u64) {
     // TODO map APIC memory Page
     // ! We need to map the APIC memory before switching to LAPIC
     // ! Otherwise it will PageFault
-    //lapic::lapic_enable(phys_mem_offset);
+    lapic::lapic_enable().expect("failed to enable local APIC");
 
     // Get RSDP
     let virt_rsdp_addr = phys_mem_offset + rsdp_addr;
@@ -60,4 +60,8 @@ pub fn init(phys_mem_offset: VirtAddr, rsdp_addr: u64) {
 
     // Use MADT to get IO APIC
     // IO APIC is stored in memory right after Madt header
+}
+
+pub fn end_of_interrupt() {
+    lapic::lapic_write_reg(lapic::Registers::Eoi, 0);
 }
