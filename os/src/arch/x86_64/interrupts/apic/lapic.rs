@@ -6,6 +6,8 @@ use core::{
     },
 };
 
+use crate::memory::mmio::map_mmio;
+
 global_asm!(include_str!("lapic.s"));
 
 unsafe extern "C" {
@@ -78,14 +80,12 @@ fn is_supported() -> bool {
     unsafe { lapic_check_support() != 0 }
 }
 
-static LAPIC_VIRT_BASE: AtomicU64 = AtomicU64::new(0);
-
 /// Virtual address where the LAPIC MMIO page is mapped (see lib.rs).
-pub const LAPIC_VIRT_ADDR: u64 = 0xFFFF_8000_0000_0000;
+static LAPIC_VIRT_ADDR: AtomicU64 = AtomicU64::new(0);
 
-pub fn lapic_enable() -> Result<(), &'static str> {
+pub fn init() {
     if !is_supported() {
-        return Err("Local APIC not supported");
+        panic!("Local APIC not supported");
     }
 
     let phys_base = unsafe { lapic_get_base() };
@@ -93,33 +93,22 @@ pub fn lapic_enable() -> Result<(), &'static str> {
         lapic_set_base(phys_base);
     }
 
-    LAPIC_VIRT_BASE.store(LAPIC_VIRT_ADDR, Ordering::Release);
+    // Map page
+    LAPIC_VIRT_ADDR.store(map_mmio(phys_base as u64, 4096), Ordering::Release);
 
     // Enable interrupts
     let siv = lapic_read_reg(Registers::SpuriousInterruptVector) | (1 << 8);
     lapic_write_reg(Registers::SpuriousInterruptVector, siv);
-
-    Ok(())
 }
 
 pub fn lapic_write_reg(reg: Registers, value: u32) {
-    let virt_base = LAPIC_VIRT_BASE.load(Ordering::Acquire);
-    if virt_base == 0 {
-        panic!("lapic not initialized! call lapic_enable() first.")
-    }
-
-    let virt_reg = virt_base + reg as u64;
+    let virt_reg = LAPIC_VIRT_ADDR.load(Ordering::Acquire) + reg as u64;
     let reg_ptr = virt_reg as *mut u32;
     unsafe { core::ptr::write_volatile(reg_ptr, value) }
 }
 
 pub fn lapic_read_reg(reg: Registers) -> u32 {
-    let virt_base = LAPIC_VIRT_BASE.load(Ordering::Acquire);
-    if virt_base == 0 {
-        panic!("lapic not initialized! call lapic_enable() first.")
-    }
-    
-    let virt_reg = virt_base + reg as u64;
+    let virt_reg = LAPIC_VIRT_ADDR.load(Ordering::Acquire) + reg as u64;
     let reg_ptr = virt_reg as *mut u32;
     unsafe { core::ptr::read_volatile(reg_ptr) }
 }

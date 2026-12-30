@@ -1,9 +1,11 @@
 pub mod allocator;
+pub mod mmio;
 
 use bootloader_api::info::{
     MemoryRegions,
     MemoryRegionKind, //
 };
+use spin::Mutex;
 use x86_64::{
     structures::paging::{
         FrameAllocator,
@@ -16,11 +18,27 @@ use x86_64::{
     VirtAddr, //
 };
 
-pub unsafe fn init(physical_memory_offset: VirtAddr) -> OffsetPageTable<'static> {
-    unsafe {
-        let level_4_table = active_level_4_table(physical_memory_offset);
-        OffsetPageTable::new(level_4_table, physical_memory_offset)
-    }
+// ! Disable interrupts before locking
+pub static MAPPER: spin::Once<spin::Mutex<OffsetPageTable<'static>>> = spin::Once::new();
+pub static FRAME_ALLOCATOR: spin::Once<spin::Mutex<BootInfoFrameAllocator>> = spin::Once::new();
+
+pub fn init(physical_memory_offset: VirtAddr, memory_regions: &'static MemoryRegions) {
+    let level_4_table = unsafe { active_level_4_table(physical_memory_offset) };
+    
+    MAPPER.call_once(|| Mutex::new(
+        unsafe {
+            OffsetPageTable::new(level_4_table, physical_memory_offset)
+        }
+    ));
+    
+    FRAME_ALLOCATOR.call_once(|| Mutex::new(
+        unsafe {
+            BootInfoFrameAllocator::init(memory_regions)
+        }
+    ));
+    
+    allocator::init_heap()
+        .expect("heap initialization failed");
 }
 
 unsafe fn active_level_4_table(physical_memory_offset: VirtAddr)

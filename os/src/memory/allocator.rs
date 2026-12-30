@@ -6,18 +6,18 @@ use x86_64::{
         Mapper,
         Page,
         PageTableFlags,
-        Size4KiB
+        Size4KiB, //
     },
-    VirtAddr
+    instructions::interrupts,
+    VirtAddr, //
 };
+
+use crate::memory;
 
 pub const HEAP_START: usize = 0x_4444_4444_0000;
 pub const HEAP_SIZE: usize = 100 * 1024; // 100 KiB
 
-pub fn init_heap(
-    mapper: &mut impl Mapper<Size4KiB>,
-    frame_allocator: &mut impl FrameAllocator<Size4KiB>,
-) -> Result<(), MapToError<Size4KiB>> {
+pub fn init_heap() -> Result<(), MapToError<Size4KiB>> {
     let page_range = {
         let heap_start = VirtAddr::new(HEAP_START as u64);
         let heap_end = heap_start + HEAP_SIZE as u64 - 1u64;
@@ -28,13 +28,24 @@ pub fn init_heap(
     };
 
     for page in page_range {
-        let frame = frame_allocator
-            .allocate_frame()
-            .ok_or(MapToError::FrameAllocationFailed)?;
-        let flags = PageTableFlags::PRESENT | PageTableFlags::WRITABLE;
-        unsafe {
-            mapper.map_to(page, frame, flags, frame_allocator)?.flush()
-        };
+        interrupts::without_interrupts(|| -> Result<(), MapToError<Size4KiB>> {
+            let mut frame_allocator = memory::FRAME_ALLOCATOR
+                .r#try()
+                .expect("Memory not initialized")
+                .lock();
+            let frame = frame_allocator
+                .allocate_frame()
+                .ok_or(MapToError::<Size4KiB>::FrameAllocationFailed)?;
+            let flags = PageTableFlags::PRESENT | PageTableFlags::WRITABLE;
+            unsafe {
+                memory::MAPPER
+                    .r#try()
+                    .expect("Memory not initialized")
+                    .lock()
+                    .map_to(page, frame, flags, &mut *frame_allocator)?.flush()
+            };
+            Ok(())
+        })?;
     }
 
     unsafe {

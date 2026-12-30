@@ -72,5 +72,6 @@ pub fn init_early() {
 }
 
 pub fn init_late(phys_mem_offset: VirtAddr, rsdp_addr: u64) {
-    apic::init(phys_mem_offset, rsdp_addr);
+    acpi::init(phys_mem_offset, rsdp_addr);
+    apic::init();
 }
