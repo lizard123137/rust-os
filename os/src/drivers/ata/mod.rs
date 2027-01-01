@@ -31,8 +31,7 @@ fn wait_busy() {
             break;
         }
         
-        // Halt until next timer interrupt or other event
-        x86_64::instructions::hlt();
+        core::hint::spin_loop(); 
     }
 }
 
@@ -48,9 +47,8 @@ fn wait_drq() -> u8 {
         {
             break status;
         }
-
-        // Halt until next timer interrupt or other event
-        x86_64::instructions::hlt();
+        
+        core::hint::spin_loop(); 
     }
 }
 

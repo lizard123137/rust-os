@@ -5,7 +5,8 @@ pub mod serial;
 pub mod timer;
 
 pub fn init() {
-    timer::init();
+    // TODO rewrite timer to work with APIC implementation
+    // timer::init();
     keyboard::init();
     ata::init();
 }
