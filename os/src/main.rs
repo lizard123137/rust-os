@@ -7,11 +7,19 @@
 
 extern crate alloc;
 
+use os::{
+    println,
+    proc //
+};
+
 use core::panic::PanicInfo;
-use os::{println, proc};
 use bootloader_api::{
-    config::{BootloaderConfig, Mapping},
-    entry_point, BootInfo,
+    BootInfo,
+    config::{
+        BootloaderConfig,
+        Mapping //
+    },
+    entry_point, //
 };
 
 pub static BOOTLOADER_CONFIG: BootloaderConfig = {

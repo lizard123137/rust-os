@@ -3,11 +3,11 @@
 This project is an operating system written in rust.
 
 Implemented Features:
-- VGA Text Output
-- PIC Interrupts
+- VGA Framebuffer Output
+- APIC Interrupts
 - PS1 Keyboard
-- ATA driver **In development**
-- FAT32 FS **In development**
+- ATA driver
+- FAT32 FS **Currently read-only**
 - Kernel Mode Shell **In development**
 
 ### Running the OS

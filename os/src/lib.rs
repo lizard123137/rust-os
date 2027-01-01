@@ -6,20 +6,18 @@
 #![reexport_test_harness_main = "test_main"]
 
 use bootloader_api::BootInfo;
-use x86_64::{
-    structures::paging::Size4KiB,
-    VirtAddr, //
-};
+use x86_64::VirtAddr;
 
 extern crate alloc;
 
 pub mod arch;
 pub mod drivers;
 pub mod fs;
+// TODO implement hardware abstraction layer (hal)
 // pub mod hal;
 pub mod memory;
 pub mod testing;
-// pub mod tools;
+pub mod tools;
 pub mod proc;
 
 pub use arch::hlt_loop;
@@ -48,12 +46,8 @@ pub fn init(boot_info: &'static mut BootInfo) {
     }
     
     arch::init_late(phys_mem_offset, rsdp_addr);
-
     drivers::init();
     fs::init();
-
-    // Interrupts stay disabled until APIC is enabled
-    x86_64::instructions::interrupts::enable();
 }
 
 #[cfg(test)]

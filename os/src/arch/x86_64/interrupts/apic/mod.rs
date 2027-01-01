@@ -14,6 +14,7 @@ pub fn init() {
     // Initialize APIC
     lapic::init();
     ioapic::init();
+    x86_64::instructions::interrupts::enable();
 }
 
 pub fn end_of_interrupt() {

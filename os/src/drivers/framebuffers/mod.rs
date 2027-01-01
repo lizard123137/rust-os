@@ -13,7 +13,6 @@ use font::{ FbGlyph, FONT_16X16 };
 
 pub mod font;
 
-// TODO research how a real shell keeps track of text
 pub struct FrameBufferWriter {
     column_position: usize,
     row_position: usize,
@@ -28,7 +27,13 @@ lazy_static! {
 }
 
 impl FrameBufferWriter {
-    pub fn write_string(&mut self, s: &str) {
+    pub fn clear(&mut self) {
+        self.column_position = 0;
+        self.row_position = 0;
+        self.framebuffer.fill(0);
+    }
+
+    fn write_string(&mut self, s: &str) {
         for byte in s.bytes() {
             match byte {
                 0x20..=0x7e | b'\n' => self.write_byte(byte),

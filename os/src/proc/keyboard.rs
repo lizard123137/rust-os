@@ -1,4 +1,8 @@
-use crate::{print, println};
+use crate::{
+    print,
+    println,
+    tools::shell, //
+};
 
 use core::{pin::Pin, task::{Context, Poll}};
 use conquer_once::spin::OnceCell;
@@ -64,11 +68,33 @@ pub async fn print_keypresses() {
     let mut keyboard = Keyboard::new(ScancodeSet1::new(),
         layouts::Us104Key, HandleControl::Ignore);
 
+    // ! Temporary implementation of shell command input
+    // TODO refactor this out once we have userspace
+    let mut shell_buf: [u8; 255] = [0; 255];
+    let mut shell_idx: usize = 0;
+
     while let Some(scancode) = scancodes.next().await {
         if let Ok(Some(key_event)) = keyboard.add_byte(scancode) {
             if let Some(key) = keyboard.process_keyevent(key_event) {
                 match key {
-                    DecodedKey::Unicode(character) => print!("{}", character),
+                    DecodedKey::Unicode(character) => {
+                        print!("{}", character);
+                        // TODO refactor this once shell moves to userspace
+                        match character {
+                            '\n' => {
+                                shell::execute(
+                                    core::str::from_utf8(&shell_buf[..shell_idx])
+                                        .expect("Couldn't convert shell_buf to string")
+                                );
+                                shell_idx = 0;
+                            },
+                            _ => {
+                                assert!(shell_idx < 255);
+                                shell_buf[shell_idx] = character as u8;
+                                shell_idx += 1;
+                            },
+                        }
+                    },
                     DecodedKey::RawKey(key) => print!("{:?}", key),
                 }
             }
